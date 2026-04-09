@@ -1,0 +1,2999 @@
+﻿============== package.json ==============
+{
+  "name": "my-websites",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-router-dom": "^7.14.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.4.0",
+    "vite": "^8.0.4"
+  }
+}
+
+
+============== vite.config.js ==============
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react()],
+})
+
+
+============== index.html ==============
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="MuseFlow â€“ AI-crafted music for your creative journey. Generate royalty-free music tracks instantly with mood, genre, and tempo controls." />
+    <title>MuseFlow â€“ AI Music Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+
+============== src\main.jsx ==============
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import App from './App.jsx'
+import './index.css'
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </React.StrictMode>,
+)
+
+
+============== src\App.jsx ==============
+import { Routes, Route, Navigate } from 'react-router-dom'
+import Navbar from './components/Navbar'
+import Footer from './components/Footer'
+import Home from './pages/Home'
+import Generator from './pages/Generator'
+import Library from './pages/Library'
+import Auth from './pages/Auth'
+import { LibraryProvider } from './context/LibraryContext'
+import { AuthProvider, useAuth } from './context/AuthContext'
+
+function ProtectedRoute({ children }) {
+  const { isLoggedIn } = useAuth()
+  if (!isLoggedIn) return <Navigate to="/login" replace />
+  return children
+}
+
+function AppRoutes() {
+  const { isLoggedIn } = useAuth()
+
+  return (
+    <div className="page-wrapper">
+      {isLoggedIn && <Navbar />}
+      <main style={{ flex: 1 }}>
+        <Routes>
+          {/* If not logged in, always show login first */}
+          <Route
+            path="/login"
+            element={isLoggedIn ? <Navigate to="/" replace /> : <Auth />}
+          />
+
+          {/* Protected routes â€” only accessible after login */}
+          <Route path="/" element={
+            <ProtectedRoute><Home /></ProtectedRoute>
+          } />
+          <Route path="/generate" element={
+            <ProtectedRoute><Generator /></ProtectedRoute>
+          } />
+          <Route path="/library" element={
+            <ProtectedRoute><Library /></ProtectedRoute>
+          } />
+
+          {/* Catch-all: redirect to login if not logged in, else home */}
+          <Route
+            path="*"
+            element={<Navigate to={isLoggedIn ? '/' : '/login'} replace />}
+          />
+        </Routes>
+      </main>
+      {isLoggedIn && <Footer />}
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <LibraryProvider>
+        <AppRoutes />
+      </LibraryProvider>
+    </AuthProvider>
+  )
+}
+
+
+============== src\index.css ==============
+:root {
+  /* Brand Colors */
+  --color-primary: #b39ddb;
+  --color-primary-light: #d8b4e2;
+  --color-secondary: #90caf9;
+  --color-secondary-light: #a2d2ff;
+  --color-accent: #80cbc4;
+  --color-accent-light: #bceebc;
+  --color-rose: #f48fb1;
+  --color-peach: #ffcc80;
+
+  /* Backgrounds */
+  --bg-base: #ffffff;
+  --bg-soft: #f8f7ff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f3f0ff;
+  --bg-overlay: rgba(255, 255, 255, 0.78);
+
+  /* Text */
+  --text-primary: #1a1a2e;
+  --text-secondary: #4a4a6a;
+  --text-muted: #8888aa;
+  --text-on-gradient: #ffffff;
+
+  /* Borders */
+  --border-light: #ede9f8;
+  --border-medium: #d4cef0;
+
+  /* Gradients */
+  --gradient-hero: linear-gradient(135deg, #e8deff 0%, #d6eaff 40%, #d8f5e8 100%);
+  --gradient-card: linear-gradient(135deg, #f3f0ff 0%, #eaf4ff 100%);
+  --gradient-primary: linear-gradient(135deg, #b39ddb 0%, #90caf9 100%);
+  --gradient-generate: linear-gradient(135deg, #9c77db 0%, #64b5f6 50%, #4db6ac 100%);
+  --gradient-footer: linear-gradient(135deg, #ede9f8 0%, #e3f2fd 100%);
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(120, 100, 180, 0.08);
+  --shadow-md: 0 4px 20px rgba(120, 100, 180, 0.13);
+  --shadow-lg: 0 8px 40px rgba(120, 100, 180, 0.18);
+  --shadow-glow: 0 0 30px rgba(179, 157, 219, 0.35);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+  --transition-slow: 0.4s ease;
+
+  /* Font */
+  --font-brand: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+/* ========== RESET ========== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-soft);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  font-family: var(--font-body);
+  border: none;
+  outline: none;
+}
+
+input, select, textarea {
+  font-family: var(--font-body);
+  outline: none;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-soft);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-primary-light);
+  border-radius: var(--radius-full);
+}
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-10px); }
+}
+
+@keyframes pulse-ring {
+  0%   { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(2);   opacity: 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.4); }
+  50%       { transform: scaleY(1); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes blobMove1 {
+  0%,100% { transform: translate(0, 0) scale(1); }
+  33%     { transform: translate(30px,-20px) scale(1.05); }
+  66%     { transform: translate(-20px, 30px) scale(0.97); }
+}
+
+@keyframes blobMove2 {
+  0%,100% { transform: translate(0, 0) scale(1); }
+  33%     { transform: translate(-25px, 20px) scale(1.04); }
+  66%     { transform: translate(20px,-25px) scale(0.96); }
+}
+
+/* ========== LAYOUT ========== */
+.page-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ========== NAVBAR ========== */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0 24px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-brand);
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+.navbar-brand .brand-icon {
+  width: 38px;
+  height: 38px;
+  background: var(--gradient-generate);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  box-shadow: var(--shadow-md);
+}
+
+.navbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+}
+
+.nav-link {
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition-base);
+  font-family: var(--font-brand);
+}
+
+.nav-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
+}
+
+.nav-link.active {
+  color: #7c5cbf;
+  background: rgba(179, 157, 219, 0.15);
+}
+
+.nav-cta {
+  padding: 9px 22px;
+  background: var(--gradient-primary);
+  color: #fff !important;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.9rem;
+  font-family: var(--font-brand);
+  transition: all var(--transition-base);
+  box-shadow: 0 4px 14px rgba(144, 102, 205, 0.35);
+  -webkit-text-fill-color: #fff;
+}
+
+.nav-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(144, 102, 205, 0.45);
+}
+
+.navbar-toggle {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+/* ========== BUTTONS ========== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-brand);
+  font-size: 1rem;
+  font-weight: 600;
+  transition: all var(--transition-base);
+  cursor: pointer;
+  border: none;
+  outline: none;
+  letter-spacing: 0.01em;
+}
+
+.btn-primary {
+  background: var(--gradient-generate);
+  background-size: 200% 200%;
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(144, 102, 205, 0.38);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(144, 102, 205, 0.5);
+  animation: gradientShift 2s ease infinite;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 2px solid var(--border-medium);
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.btn-ghost {
+  background: rgba(179, 157, 219, 0.12);
+  color: #7c5cbf;
+}
+
+.btn-ghost:hover {
+  background: rgba(179, 157, 219, 0.22);
+  transform: translateY(-1px);
+}
+
+.btn-sm {
+  padding: 8px 18px;
+  font-size: 0.875rem;
+}
+
+.btn-lg {
+  padding: 16px 40px;
+  font-size: 1.1rem;
+}
+
+.btn-icon {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ========== CARDS ========== */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+  padding: 28px;
+  transition: box-shadow var(--transition-base), transform var(--transition-base);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.card-gradient {
+  background: var(--gradient-card);
+}
+
+/* ========== FORMS ========== */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-label {
+  font-family: var(--font-brand);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.form-select,
+.form-input {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-light);
+  background: var(--bg-soft);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-family: var(--font-body);
+  transition: all var(--transition-base);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238888aa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.form-select:focus,
+.form-input:focus {
+  border-color: var(--color-primary);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 4px rgba(179, 157, 219, 0.15);
+}
+
+/* ========== CHIP SELECTORS ========== */
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 7px 16px;
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+  font-family: var(--font-brand);
+  font-weight: 500;
+  border: 2px solid var(--border-light);
+  background: var(--bg-soft);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-base);
+  user-select: none;
+}
+
+.chip:hover {
+  border-color: var(--color-primary-light);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.chip.selected {
+  background: var(--gradient-primary);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(144, 102, 205, 0.3);
+  transform: translateY(-1px);
+}
+
+/* ========== RANGE SLIDER ========== */
+.range-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: var(--font-brand);
+}
+
+.range-value {
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-brand);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--border-light);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(144, 102, 205, 0.4);
+  transition: transform var(--transition-fast);
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+/* ========== AUDIO PLAYER ========== */
+.audio-player {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  color: #fff;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.audio-player::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -20%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(179,157,219,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.player-track-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.player-album-art {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background: var(--gradient-generate);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+
+.player-track-info .track-name {
+  font-family: var(--font-brand);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.player-track-info .track-meta {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.55);
+  font-family: var(--font-brand);
+}
+
+.player-waveform {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 36px;
+  margin-bottom: 16px;
+}
+
+.waveform-bar {
+  flex: 1;
+  background: rgba(179, 157, 219, 0.35);
+  border-radius: 3px;
+  animation: wave 1.2s ease-in-out infinite;
+  transition: background 0.2s;
+}
+
+.waveform-bar.played {
+  background: rgba(179, 157, 219, 0.85);
+}
+
+.waveform-bar:nth-child(2n)   { animation-delay: 0.1s; }
+.waveform-bar:nth-child(3n)   { animation-delay: 0.2s; }
+.waveform-bar:nth-child(4n)   { animation-delay: 0.3s; }
+.waveform-bar:nth-child(5n)   { animation-delay: 0.4s; }
+.waveform-bar:nth-child(6n)   { animation-delay: 0.5s; }
+
+.waveform-bar:nth-child(1) { height: 45%; }
+.waveform-bar:nth-child(2) { height: 80%; }
+.waveform-bar:nth-child(3) { height: 60%; }
+.waveform-bar:nth-child(4) { height: 100%; }
+.waveform-bar:nth-child(5) { height: 70%; }
+.waveform-bar:nth-child(6) { height: 50%; }
+.waveform-bar:nth-child(7) { height: 85%; }
+.waveform-bar:nth-child(8) { height: 65%; }
+.waveform-bar:nth-child(9) { height: 90%; }
+.waveform-bar:nth-child(10){ height: 55%; }
+.waveform-bar:nth-child(11){ height: 75%; }
+.waveform-bar:nth-child(12){ height: 40%; }
+.waveform-bar:nth-child(13){ height: 88%; }
+.waveform-bar:nth-child(14){ height: 60%; }
+.waveform-bar:nth-child(15){ height: 70%; }
+.waveform-bar:nth-child(16){ height: 95%; }
+.waveform-bar:nth-child(17){ height: 50%; }
+.waveform-bar:nth-child(18){ height: 72%; }
+.waveform-bar:nth-child(19){ height: 38%; }
+.waveform-bar:nth-child(20){ height: 83%; }
+
+.player-progress {
+  margin-bottom: 12px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--gradient-primary);
+  border-radius: var(--radius-full);
+  transition: width 0.3s linear;
+}
+
+.progress-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.45);
+  font-family: var(--font-brand);
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.player-controls-center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ctrl-btn {
+  background: rgba(255,255,255,0.08);
+  border: none;
+  border-radius: var(--radius-full);
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: rgba(255,255,255,0.75);
+  font-size: 1rem;
+  transition: all var(--transition-base);
+}
+
+.ctrl-btn:hover {
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.ctrl-btn.active {
+  background: rgba(179, 157, 219, 0.3);
+  color: var(--color-primary-light);
+}
+
+.ctrl-btn-play {
+  width: 52px;
+  height: 52px;
+  background: var(--gradient-primary);
+  font-size: 1.3rem;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(179, 157, 219, 0.5);
+}
+
+.ctrl-btn-play:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 24px rgba(179, 157, 219, 0.65);
+}
+
+/* ========== GENERATING ANIMATION ========== */
+.generating-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 60px 20px;
+}
+
+.generating-rings {
+  position: relative;
+  width: 80px;
+  height: 80px;
+}
+
+.generating-rings .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--color-primary-light);
+  opacity: 0;
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+.generating-rings .ring:nth-child(2) { animation-delay: 0.6s; }
+.generating-rings .ring:nth-child(3) { animation-delay: 1.2s; }
+
+.generating-rings .core {
+  position: absolute;
+  inset: 20%;
+  background: var(--gradient-primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+}
+
+.generating-text {
+  font-family: var(--font-brand);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: linear-gradient(90deg, #b39ddb, #90caf9, #80cbc4, #b39ddb);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 2.5s linear infinite;
+}
+
+/* ========== LIBRARY TRACK CARD ========== */
+.track-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-base);
+  animation: fadeInUp 0.4s ease both;
+}
+
+.track-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
+}
+
+.track-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.track-art {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.track-card-title {
+  font-family: var(--font-brand);
+  font-size: 0.97rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+.track-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-family: var(--font-brand);
+  font-weight: 500;
+}
+
+.tag-purple  { background: rgba(179,157,219,0.2); color: #7c5cbf; }
+.tag-blue    { background: rgba(144,202,249,0.2); color: #1976d2; }
+.tag-green   { background: rgba(128,203,196,0.2); color: #00796b; }
+.tag-peach   { background: rgba(255,204,128,0.2); color: #e65100; }
+
+/* ========== FOOTER ========== */
+.footer {
+  background: var(--gradient-footer);
+  border-top: 1px solid var(--border-light);
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.footer-brand {
+  font-family: var(--font-brand);
+  font-size: 1.1rem;
+  font-weight: 700;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 6px;
+}
+
+.footer-tagline {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ========== HERO ========== */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 80px 24px 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-hero);
+  z-index: 0;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.blob-1 {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, #d8b4e2, transparent);
+  top: -80px;
+  left: -100px;
+  animation: blobMove1 12s ease-in-out infinite;
+}
+
+.blob-2 {
+  width: 350px;
+  height: 350px;
+  background: radial-gradient(circle, #a2d2ff, transparent);
+  bottom: -60px;
+  right: -80px;
+  animation: blobMove2 15s ease-in-out infinite;
+}
+
+.blob-3 {
+  width: 250px;
+  height: 250px;
+  background: radial-gradient(circle, #bceebc, transparent);
+  top: 40%;
+  right: 20%;
+  animation: blobMove1 18s ease-in-out infinite reverse;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  animation: fadeInUp 0.7s ease;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  background: rgba(255,255,255,0.7);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-family: var(--font-brand);
+  font-weight: 600;
+  color: #7c5cbf;
+  margin-bottom: 24px;
+  backdrop-filter: blur(10px);
+}
+
+.hero-title {
+  font-family: var(--font-brand);
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+  margin-bottom: 20px;
+  letter-spacing: -1.5px;
+}
+
+.hero-title .gradient-text {
+  background: var(--gradient-generate);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradientShift 4s ease infinite;
+}
+
+.hero-subtitle {
+  font-size: 1.15rem;
+  color: var(--text-secondary);
+  max-width: 560px;
+  margin: 0 auto 40px;
+  line-height: 1.7;
+}
+
+.hero-cta-group {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  justify-content: center;
+  margin-top: 64px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-stat {
+  text-align: center;
+  animation: fadeInUp 0.7s ease both;
+}
+
+.hero-stat:nth-child(2) { animation-delay: 0.1s; }
+.hero-stat:nth-child(3) { animation-delay: 0.2s; }
+
+.stat-number {
+  font-family: var(--font-brand);
+  font-size: 2rem;
+  font-weight: 800;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* ========== FEATURE CARDS ========== */
+.features-section {
+  padding: 80px 24px;
+  background: var(--bg-base);
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 56px;
+}
+
+.section-title {
+  font-family: var(--font-brand);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  letter-spacing: -0.5px;
+}
+
+.section-sub {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.feature-card {
+  padding: 28px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-slow);
+  animation: fadeInUp 0.5s ease both;
+}
+
+.feature-card:nth-child(2) { animation-delay: 0.1s; }
+.feature-card:nth-child(3) { animation-delay: 0.2s; }
+.feature-card:nth-child(4) { animation-delay: 0.3s; }
+
+.feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-primary-light);
+}
+
+.feature-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin-bottom: 16px;
+}
+
+.feature-title {
+  font-family: var(--font-brand);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.feature-desc {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ========== HOW IT WORKS ========== */
+.how-section {
+  padding: 80px 24px;
+  background: var(--bg-soft);
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 32px;
+  max-width: 1000px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.step-card {
+  text-align: center;
+  padding: 24px 20px;
+  animation: fadeInUp 0.5s ease both;
+}
+
+.step-card:nth-child(2) { animation-delay: 0.1s; }
+.step-card:nth-child(3) { animation-delay: 0.2s; }
+.step-card:nth-child(4) { animation-delay: 0.3s; }
+
+.step-number {
+  width: 52px;
+  height: 52px;
+  background: var(--gradient-primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-brand);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #fff;
+  margin: 0 auto 16px;
+  box-shadow: 0 4px 16px rgba(179, 157, 219, 0.4);
+}
+
+.step-title {
+  font-family: var(--font-brand);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.step-desc {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ========== CTA SECTION ========== */
+.cta-section {
+  padding: 80px 24px;
+  background: var(--bg-base);
+  text-align: center;
+}
+
+.cta-card {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 60px 40px;
+  background: var(--gradient-hero);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+/* ========== GENERATOR PAGE ========== */
+.generator-page {
+  padding: 40px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  animation: fadeIn 0.4s ease;
+}
+
+.generator-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.generator-panel-title {
+  font-family: var(--font-brand);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.generated-tracks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 60px 20px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  animation: float 3s ease-in-out infinite;
+}
+
+.empty-title {
+  font-family: var(--font-brand);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.empty-sub {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* ========== LIBRARY PAGE ========== */
+.library-page {
+  padding: 40px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  animation: fadeIn 0.4s ease;
+}
+
+.library-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.library-title {
+  font-family: var(--font-brand);
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+/* ========== LOGIN PAGE ========== */
+.auth-page {
+  min-height: calc(100vh - 68px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: var(--gradient-hero);
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg);
+  padding: 48px 40px;
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 1;
+  animation: fadeInUp 0.5s ease;
+}
+
+.auth-logo {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.auth-logo-icon {
+  width: 64px;
+  height: 64px;
+  background: var(--gradient-generate);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin: 0 auto 12px;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-logo-name {
+  font-family: var(--font-brand);
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.auth-title {
+  font-family: var(--font-brand);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.auth-sub {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-divider {
+  position: relative;
+  text-align: center;
+  margin: 8px 0;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 42%;
+  height: 1px;
+  background: var(--border-light);
+}
+
+.auth-divider::before { left: 0; }
+.auth-divider::after  { right: 0; }
+
+.auth-divider span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  padding: 0 10px;
+}
+
+.auth-tab-switch {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.auth-tab-switch button {
+  background: none;
+  border: none;
+  color: #7c5cbf;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  padding: 0 4px;
+  transition: color var(--transition-fast);
+}
+
+.auth-tab-switch button:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.auth-tabs {
+  display: flex;
+  background: var(--bg-soft);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  margin-bottom: 24px;
+  gap: 4px;
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 9px;
+  border-radius: 10px;
+  font-family: var(--font-brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.auth-tab.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.social-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-light);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  width: 100%;
+}
+
+.social-btn:hover {
+  border-color: var(--color-primary-light);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ========== PAGE TITLE HEADER ========== */
+.page-hero {
+  background: var(--gradient-hero);
+  padding: 48px 24px 36px;
+  text-align: center;
+  border-bottom: 1px solid var(--border-light);
+  position: relative;
+  overflow: hidden;
+}
+
+.page-hero-title {
+  font-family: var(--font-brand);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+
+.page-hero-sub {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+/* ========== TOGGLE ========== */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.toggle-switch input { display: none; }
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--border-medium);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background var(--transition-base);
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform var(--transition-base);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--gradient-primary);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(20px);
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+  .navbar-nav { display: none; }
+  .navbar-toggle { display: flex; }
+
+  .navbar-nav.open {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 68px;
+    left: 0; right: 0;
+    background: var(--bg-overlay);
+    backdrop-filter: blur(20px);
+    padding: 16px;
+    border-bottom: 1px solid var(--border-light);
+    gap: 4px;
+    z-index: 99;
+  }
+
+  .generator-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-stats {
+    gap: 28px;
+  }
+
+  .auth-card {
+    padding: 32px 24px;
+  }
+
+  .library-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-title {
+    font-size: 2rem;
+  }
+}
+
+
+============== src\utils\musicData.js ==============
+// Sample audio tracks using SoundHelix (free, open-source demo audio)
+export const SAMPLE_TRACKS = [
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
+]
+
+export const MOODS = [
+  { id: 'happy',     label: 'ðŸ˜Š Happy',     color: '#ffcc80' },
+  { id: 'sad',       label: 'ðŸ˜¢ Sad',       color: '#90caf9' },
+  { id: 'energetic', label: 'âš¡ Energetic',  color: '#ef9a9a' },
+  { id: 'calm',      label: 'ðŸŒŠ Calm',      color: '#80cbc4' },
+  { id: 'cinematic', label: 'ðŸŽ¬ Cinematic', color: '#ce93d8' },
+  { id: 'romantic',  label: 'ðŸ’• Romantic',  color: '#f48fb1' },
+  { id: 'focused',   label: 'ðŸŽ¯ Focused',   color: '#a5d6a7' },
+  { id: 'dreamy',    label: 'âœ¨ Dreamy',    color: '#b39ddb' },
+]
+
+export const GENRES = [
+  { id: 'lofi',       label: 'Lo-Fi' },
+  { id: 'classical',  label: 'Classical' },
+  { id: 'edm',        label: 'EDM' },
+  { id: 'pop',        label: 'Pop' },
+  { id: 'ambient',    label: 'Ambient' },
+  { id: 'jazz',       label: 'Jazz' },
+  { id: 'hiphop',     label: 'Hip-Hop' },
+  { id: 'cinematic',  label: 'Cinematic' },
+  { id: 'acoustic',   label: 'Acoustic' },
+  { id: 'electronic', label: 'Electronic' },
+]
+
+export const TEMPOS = [
+  { id: 'slow',   label: 'ðŸ¢ Slow',   bpm: 70 },
+  { id: 'medium', label: 'ðŸš¶ Medium', bpm: 110 },
+  { id: 'fast',   label: 'ðŸƒ Fast',  bpm: 150 },
+  { id: 'custom', label: 'ðŸŽ› Custom', bpm: null },
+]
+
+const ADJECTIVES = [
+  'Ethereal', 'Neon', 'Velvet', 'Crystal', 'Shadow', 'Golden',
+  'Silver', 'Midnight', 'Aurora', 'Cosmic', 'Electric', 'Misty',
+  'Stellar', 'Phantom', 'Radiant', 'Serene', 'Vivid', 'Ancient',
+]
+
+const NOUNS = [
+  'Dream', 'Horizon', 'Pulse', 'Bloom', 'Echo', 'Voyage',
+  'Wave', 'Drift', 'Storm', 'Glow', 'Journey', 'Serenade',
+  'Cascade', 'Reverie', 'Fusion', 'Shimmer', 'Aura', 'Tide',
+]
+
+export function generateTrackName() {
+  const adj  = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)]
+  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)]
+  const num  = Math.floor(Math.random() * 900) + 100
+  return `${adj} ${noun} #${num}`
+}
+
+export function pickRandomAudio(usedUrls = []) {
+  const available = SAMPLE_TRACKS.filter(t => !usedUrls.includes(t))
+  const pool = available.length > 0 ? available : SAMPLE_TRACKS
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
+export function getMoodEmoji(moodId) {
+  return MOODS.find(m => m.id === moodId)?.label?.split(' ')[0] ?? 'ðŸŽµ'
+}
+
+export function getTrackGradient(moodId) {
+  const colors = {
+    happy:     'linear-gradient(135deg, #ffe082, #ffcc80)',
+    sad:       'linear-gradient(135deg, #90caf9, #64b5f6)',
+    energetic: 'linear-gradient(135deg, #ef9a9a, #e57373)',
+    calm:      'linear-gradient(135deg, #80cbc4, #4db6ac)',
+    cinematic: 'linear-gradient(135deg, #ce93d8, #ab47bc)',
+    romantic:  'linear-gradient(135deg, #f48fb1, #e91e63)',
+    focused:   'linear-gradient(135deg, #a5d6a7, #66bb6a)',
+    dreamy:    'linear-gradient(135deg, #b39ddb, #7e57c2)',
+  }
+  return colors[moodId] ?? 'linear-gradient(135deg, #b39ddb, #90caf9)'
+}
+
+export function formatDuration(secs) {
+  const m = Math.floor(secs / 60)
+  const s = secs % 60
+  return `${m}:${s.toString().padStart(2, '0')}`
+}
+
+
+============== src\context\AuthContext.jsx ==============
+import { createContext, useContext, useState } from 'react'
+
+const AuthContext = createContext(null)
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('museflow_user')
+      return stored ? JSON.parse(stored) : null
+    } catch {
+      return null
+    }
+  })
+
+  const login = (userData) => {
+    localStorage.setItem('museflow_user', JSON.stringify(userData))
+    setUser(userData)
+  }
+
+  const logout = () => {
+    localStorage.removeItem('museflow_user')
+    setUser(null)
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, login, logout, isLoggedIn: !!user }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  return useContext(AuthContext)
+}
+
+
+============== src\context\LibraryContext.jsx ==============
+import { createContext, useContext, useState, useEffect } from 'react'
+
+const LibraryContext = createContext(null)
+
+export function LibraryProvider({ children }) {
+  const [tracks, setTracks] = useState(() => {
+    try {
+      const stored = localStorage.getItem('museflow_library')
+      return stored ? JSON.parse(stored) : []
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    localStorage.setItem('museflow_library', JSON.stringify(tracks))
+  }, [tracks])
+
+  const addTrack = (track) => {
+    setTracks(prev => {
+      // Avoid duplicates by id
+      if (prev.find(t => t.id === track.id)) return prev
+      return [track, ...prev]
+    })
+  }
+
+  const removeTrack = (id) => {
+    setTracks(prev => prev.filter(t => t.id !== id))
+  }
+
+  const clearLibrary = () => setTracks([])
+
+  return (
+    <LibraryContext.Provider value={{ tracks, addTrack, removeTrack, clearLibrary }}>
+      {children}
+    </LibraryContext.Provider>
+  )
+}
+
+export function useLibrary() {
+  return useContext(LibraryContext)
+}
+
+
+============== src\components\Navbar.jsx ==============
+import { useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+
+export default function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    logout()
+    setMenuOpen(false)
+    navigate('/login')
+  }
+
+  return (
+    <nav className="navbar">
+      <Link to="/" className="navbar-brand">
+        <div className="brand-icon">ðŸŽµ</div>
+        MuseFlow
+      </Link>
+
+      <ul className={`navbar-nav ${menuOpen ? 'open' : ''}`}>
+        <li>
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            onClick={() => setMenuOpen(false)}
+          >
+            Home
+          </NavLink>
+        </li>
+        <li>
+          <NavLink
+            to="/generate"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            onClick={() => setMenuOpen(false)}
+          >
+            Generate
+          </NavLink>
+        </li>
+        <li>
+          <NavLink
+            to="/library"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            onClick={() => setMenuOpen(false)}
+          >
+            My Library
+          </NavLink>
+        </li>
+
+        {/* User info + Sign Out */}
+        {user && (
+          <>
+            <li>
+              <span style={{
+                padding: '8px 14px',
+                fontSize: '0.85rem',
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-brand)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}>
+                ðŸ‘¤ {user.name}
+              </span>
+            </li>
+            <li>
+              <button
+                onClick={handleLogout}
+                className="nav-link"
+                style={{
+                  background: 'rgba(239,154,154,0.12)',
+                  color: '#c62828',
+                  borderRadius: '999px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-brand)',
+                  fontWeight: 600,
+                  fontSize: '0.875rem',
+                  padding: '8px 16px',
+                }}
+              >
+                Sign Out
+              </button>
+            </li>
+          </>
+        )}
+      </ul>
+
+      <button
+        className="navbar-toggle"
+        onClick={() => setMenuOpen(o => !o)}
+        aria-label="Toggle menu"
+      >
+        {menuOpen ? 'âœ•' : 'â˜°'}
+      </button>
+    </nav>
+  )
+}
+
+
+============== src\components\Footer.jsx ==============
+import { Link } from 'react-router-dom'
+
+export default function Footer() {
+  return (
+    <footer className="footer">
+      <div className="footer-brand">ðŸŽµ MuseFlow</div>
+      <div className="footer-tagline">AI-crafted music for your creative journey</div>
+      <div style={{ marginTop: '16px', display: 'flex', gap: '20px', justifyContent: 'center', flexWrap: 'wrap' }}>
+        {[
+          { to: '/',         label: 'Home' },
+          { to: '/generate', label: 'Generate' },
+          { to: '/library',  label: 'My Library' },
+          { to: '/login',    label: 'Sign In' },
+        ].map(link => (
+          <Link
+            key={link.to}
+            to={link.to}
+            style={{ fontSize: '0.85rem', color: 'var(--text-muted)', transition: 'color 0.2s' }}
+            onMouseEnter={e => (e.target.style.color = 'var(--color-primary)')}
+            onMouseLeave={e => (e.target.style.color = 'var(--text-muted)')}
+          >
+            {link.label}
+          </Link>
+        ))}
+      </div>
+      <p style={{ marginTop: '20px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+        Â© 2026 MuseFlow Â· Made with â™¥ for creators
+      </p>
+    </footer>
+  )
+}
+
+
+============== src\components\AudioPlayer.jsx ==============
+import { useState, useRef, useEffect } from 'react'
+import { formatDuration } from '../utils/musicData'
+
+export default function AudioPlayer({ track, onSave, isSaved }) {
+  const audioRef  = useRef(null)
+  const [playing,  setPlaying]  = useState(false)
+  const [loop,     setLoop]     = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [current,  setCurrent]  = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [loading,  setLoading]  = useState(true)
+
+  // Reset when track changes
+  useEffect(() => {
+    setPlaying(false)
+    setProgress(0)
+    setCurrent(0)
+    setLoading(true)
+  }, [track.url])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    const onLoaded  = () => { setDuration(audio.duration || 0); setLoading(false) }
+    const onTime    = () => {
+      setCurrent(audio.currentTime)
+      setProgress(audio.duration ? (audio.currentTime / audio.duration) * 100 : 0)
+    }
+    const onEnded   = () => { if (!loop) setPlaying(false) }
+
+    audio.addEventListener('loadedmetadata', onLoaded)
+    audio.addEventListener('timeupdate', onTime)
+    audio.addEventListener('ended', onEnded)
+    audio.loop = loop
+
+    return () => {
+      audio.removeEventListener('loadedmetadata', onLoaded)
+      audio.removeEventListener('timeupdate', onTime)
+      audio.removeEventListener('ended', onEnded)
+    }
+  }, [loop, track.url])
+
+  const togglePlay = () => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (playing) {
+      audio.pause()
+      setPlaying(false)
+    } else {
+      audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+    }
+  }
+
+  const toggleLoop = () => {
+    const audio = audioRef.current
+    const next = !loop
+    setLoop(next)
+    if (audio) audio.loop = next
+  }
+
+  const handleProgressClick = (e) => {
+    const audio = audioRef.current
+    if (!audio || !audio.duration) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const ratio = (e.clientX - rect.left) / rect.width
+    audio.currentTime = ratio * audio.duration
+  }
+
+  const handleDownload = () => {
+    const a = document.createElement('a')
+    a.href = track.url
+    a.download = `${track.name}.mp3`
+    a.target = '_blank'
+    a.click()
+  }
+
+  const waveHeights = [45,80,60,100,70,50,85,65,90,55,75,40,88,60,70,95,50,72,38,83]
+
+  return (
+    <div className="audio-player">
+      <audio ref={audioRef} src={track.url} preload="metadata" />
+
+      {/* Track info */}
+      <div className="player-track-info">
+        <div className="player-album-art" style={{ background: track.gradient }}>
+          {track.emoji}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="track-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {track.name}
+          </div>
+          <div className="track-meta">
+            {track.genre} Â· {track.mood} Â· {track.tempo}
+          </div>
+        </div>
+      </div>
+
+      {/* Waveform visualizer */}
+      <div className="player-waveform">
+        {waveHeights.map((h, i) => (
+          <div
+            key={i}
+            className={`waveform-bar ${i / waveHeights.length * 100 < progress ? 'played' : ''}`}
+            style={{
+              height: `${h}%`,
+              animationPlayState: playing ? 'running' : 'paused',
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Progress */}
+      <div className="player-progress">
+        <div className="progress-bar" onClick={handleProgressClick}>
+          <div className="progress-fill" style={{ width: `${progress}%` }} />
+        </div>
+        <div className="progress-times">
+          <span>{formatDuration(Math.floor(current))}</span>
+          <span>{loading ? '--:--' : formatDuration(Math.floor(duration))}</span>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="player-controls">
+        {/* Left: loop */}
+        <button
+          className={`ctrl-btn ${loop ? 'active' : ''}`}
+          onClick={toggleLoop}
+          title={loop ? 'Loop On' : 'Loop Off'}
+        >
+          ðŸ”
+        </button>
+
+        {/* Center: play/pause */}
+        <div className="player-controls-center">
+          <button
+            className="ctrl-btn ctrl-btn-play"
+            onClick={togglePlay}
+            disabled={loading}
+            title={playing ? 'Pause' : 'Play'}
+          >
+            {playing ? 'â¸' : 'â–¶ï¸'}
+          </button>
+        </div>
+
+        {/* Right: download & save */}
+        <div style={{ display: 'flex', gap: '8px' }}>
+          {onSave && (
+            <button
+              className={`ctrl-btn ${isSaved ? 'active' : ''}`}
+              onClick={onSave}
+              title={isSaved ? 'Saved!' : 'Save to Library'}
+            >
+              {isSaved ? 'â¤ï¸' : 'ðŸ¤'}
+            </button>
+          )}
+          <button className="ctrl-btn" onClick={handleDownload} title="Download">
+            â¬‡ï¸
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+============== src\components\MusicGeneratorForm.jsx ==============
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { MOODS, GENRES, TEMPOS, generateTrackName, pickRandomAudio, getMoodEmoji, getTrackGradient } from '../utils/musicData'
+import AudioPlayer from './AudioPlayer'
+import { useLibrary } from '../context/LibraryContext'
+
+export default function MusicGeneratorForm() {
+  const navigate = useNavigate()
+  const { addTrack, tracks: savedTracks } = useLibrary()
+
+  const [mood,        setMood]        = useState('happy')
+  const [genre,       setGenre]       = useState('lofi')
+  const [tempoPreset, setTempoPreset] = useState('medium')
+  const [customBpm,   setCustomBpm]   = useState(110)
+  const [duration,    setDuration]    = useState(60)
+
+  const [generating, setGenerating]   = useState(false)
+  const [generated,  setGenerated]    = useState([]) // list of tracks generated this session
+  const [usedUrls,   setUsedUrls]     = useState([])
+
+  const isCustomTempo = tempoPreset === 'custom'
+  const bpmValue = isCustomTempo
+    ? customBpm
+    : TEMPOS.find(t => t.id === tempoPreset)?.bpm ?? 110
+
+  const handleGenerate = async () => {
+    setGenerating(true)
+
+    await new Promise(r => setTimeout(r, 2200)) // simulate AI generation
+
+    const url = pickRandomAudio(usedUrls)
+    setUsedUrls(prev => [...prev, url])
+
+    const track = {
+      id:       `track_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
+      name:     generateTrackName(),
+      url,
+      mood:     MOODS.find(m => m.id === mood)?.label ?? mood,
+      genre:    GENRES.find(g => g.id === genre)?.label ?? genre,
+      tempo:    `${bpmValue} BPM`,
+      duration: `${Math.floor(duration / 60)}:${(duration % 60).toString().padStart(2,'0')}`,
+      emoji:    getMoodEmoji(mood),
+      gradient: getTrackGradient(mood),
+      createdAt: new Date().toLocaleString(),
+    }
+
+    setGenerated(prev => [track, ...prev])
+    setGenerating(false)
+  }
+
+  const handleRegenerate = async (original) => {
+    setGenerating(true)
+    await new Promise(r => setTimeout(r, 2000))
+
+    const url = pickRandomAudio(usedUrls)
+    setUsedUrls(prev => [...prev, url])
+
+    const track = {
+      ...original,
+      id:   `track_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
+      name: generateTrackName(),
+      url,
+      createdAt: new Date().toLocaleString(),
+    }
+
+    setGenerated(prev => [track, ...prev])
+    setGenerating(false)
+  }
+
+  const isSaved = (id) => savedTracks.some(t => t.id === id)
+
+  return (
+    <div className="generator-page">
+      {/* Page Hero */}
+      <div style={{ textAlign: 'center', marginBottom: '36px' }}>
+        <h1 className="page-hero-title" style={{ marginBottom: '8px' }}>
+          ðŸŽµ Music Generator
+        </h1>
+        <p className="page-hero-sub">
+          Define your sound, and let MuseFlow compose something unique just for you.
+        </p>
+      </div>
+
+      <div className="generator-grid">
+        {/* â”€â”€ LEFT PANEL: Inputs â”€â”€ */}
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div className="generator-panel-title">ðŸŽ› Configure Your Track</div>
+
+          {/* Mood */}
+          <div className="form-group">
+            <label className="form-label">Mood</label>
+            <div className="chip-group">
+              {MOODS.map(m => (
+                <button
+                  key={m.id}
+                  className={`chip ${mood === m.id ? 'selected' : ''}`}
+                  onClick={() => setMood(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Genre */}
+          <div className="form-group">
+            <label className="form-label">Genre</label>
+            <div className="chip-group">
+              {GENRES.map(g => (
+                <button
+                  key={g.id}
+                  className={`chip ${genre === g.id ? 'selected' : ''}`}
+                  onClick={() => setGenre(g.id)}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tempo */}
+          <div className="form-group">
+            <label className="form-label">Tempo</label>
+            <div className="chip-group" style={{ marginBottom: '10px' }}>
+              {TEMPOS.map(t => (
+                <button
+                  key={t.id}
+                  className={`chip ${tempoPreset === t.id ? 'selected' : ''}`}
+                  onClick={() => setTempoPreset(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {isCustomTempo && (
+              <div className="range-wrapper">
+                <div className="range-value">{customBpm} BPM</div>
+                <input
+                  type="range"
+                  min={40} max={220} step={1}
+                  value={customBpm}
+                  onChange={e => setCustomBpm(Number(e.target.value))}
+                  style={{ accentColor: 'var(--color-primary)' }}
+                />
+                <div className="range-labels">
+                  <span>40 BPM</span><span>220 BPM</span>
+                </div>
+              </div>
+            )}
+            {!isCustomTempo && (
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                â‰ˆ {bpmValue} BPM
+              </div>
+            )}
+          </div>
+
+          {/* Duration */}
+          <div className="form-group">
+            <label className="form-label">Duration</label>
+            <div className="range-wrapper">
+              <div className="range-value">
+                {Math.floor(duration / 60)}:{(duration % 60).toString().padStart(2, '0')} min
+              </div>
+              <input
+                type="range"
+                min={15} max={300} step={5}
+                value={duration}
+                onChange={e => setDuration(Number(e.target.value))}
+                style={{ accentColor: 'var(--color-primary)' }}
+              />
+              <div className="range-labels">
+                <span>0:15</span><span>5:00</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Generate Button */}
+          <button
+            id="generate-btn"
+            className="btn btn-primary btn-lg"
+            onClick={handleGenerate}
+            disabled={generating}
+            style={{ width: '100%', marginTop: '8px' }}
+          >
+            {generating ? 'â³ Composing your trackâ€¦' : 'âœ¨ Generate Music'}
+          </button>
+        </div>
+
+        {/* â”€â”€ RIGHT PANEL: Output â”€â”€ */}
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="generator-panel-title">ðŸŽ¼ Generated Tracks</div>
+
+          {/* Generating Animation */}
+          {generating && (
+            <div className="generating-overlay">
+              <div className="generating-rings">
+                <div className="ring" /><div className="ring" /><div className="ring" />
+                <div className="core">ðŸŽµ</div>
+              </div>
+              <div className="generating-text">Composing your unique trackâ€¦</div>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                Our AI is weaving {MOODS.find(m=>m.id===mood)?.label} melodies<br/>
+                in {GENRES.find(g=>g.id===genre)?.label} style at {bpmValue} BPM
+              </p>
+            </div>
+          )}
+
+          {/* Empty State */}
+          {!generating && generated.length === 0 && (
+            <div className="empty-state">
+              <div className="empty-icon">ðŸŽ¶</div>
+              <div className="empty-title">No tracks yet</div>
+              <div className="empty-sub">Configure your preferences and hit <strong>Generate Music</strong> to create your first track.</div>
+            </div>
+          )}
+
+          {/* Track List */}
+          {!generating && generated.length > 0 && (
+            <div className="generated-tracks-list">
+              {generated.map((track, idx) => (
+                <div key={track.id} style={{ animation: 'fadeInUp 0.4s ease both', animationDelay: `${idx * 0.05}s` }}>
+                  <AudioPlayer
+                    track={track}
+                    isSaved={isSaved(track.id)}
+                    onSave={() => addTrack(track)}
+                  />
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => handleRegenerate(track)}
+                      disabled={generating}
+                    >
+                      ðŸ”„ Regenerate Variation
+                    </button>
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => navigate('/library')}
+                    >
+                      ðŸ“š View Library
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+============== src\pages\Auth.jsx ==============
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+
+const INPUT_STYLE = {
+  width: '100%',
+  padding: '12px 16px',
+  borderRadius: '12px',
+  border: '2px solid var(--border-light)',
+  background: 'var(--bg-soft)',
+  color: 'var(--text-primary)',
+  fontSize: '0.95rem',
+  fontFamily: 'var(--font-body)',
+  transition: 'all 0.25s ease',
+  boxSizing: 'border-box',
+}
+
+export default function Auth() {
+  const navigate  = useNavigate()
+  const { login } = useAuth()
+
+  const [mode,     setMode]     = useState('login')
+  const [email,    setEmail]    = useState('')
+  const [password, setPassword] = useState('')
+  const [name,     setName]     = useState('')
+  const [confirm,  setConfirm]  = useState('')
+  const [error,    setError]    = useState('')
+  const [loading,  setLoading]  = useState(false)
+  const [focused,  setFocused]  = useState(null)
+
+  const switchMode = (m) => {
+    setMode(m)
+    setError('')
+    setEmail('')
+    setPassword('')
+    setName('')
+    setConfirm('')
+  }
+
+  const validate = () => {
+    if (!email.trim() || !/\S+@\S+\.\S+/.test(email))
+      return 'Please enter a valid email address.'
+    if (password.length < 6)
+      return 'Password must be at least 6 characters.'
+    if (mode === 'signup') {
+      if (!name.trim()) return 'Please enter your full name.'
+      if (password !== confirm) return 'Passwords do not match.'
+    }
+    return ''
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    const err = validate()
+    if (err) { setError(err); return }
+
+    setError('')
+    setLoading(true)
+    await new Promise(r => setTimeout(r, 1500)) // simulate network request
+
+    // Save user session
+    login({
+      email,
+      name: mode === 'signup' ? name : email.split('@')[0],
+      mode,
+    })
+
+    setLoading(false)
+    navigate('/')   // â† Go to Home page after login/signup
+  }
+
+  const getInputStyle = (field) => ({
+    ...INPUT_STYLE,
+    borderColor: focused === field
+      ? 'var(--color-primary)'
+      : 'var(--border-light)',
+    boxShadow: focused === field
+      ? '0 0 0 4px rgba(179,157,219,0.15)'
+      : 'none',
+    outline: 'none',
+  })
+
+  return (
+    <div className="auth-page">
+      <div className="blob blob-1" style={{ width: '350px', height: '350px' }} />
+      <div className="blob blob-2" style={{ width: '300px', height: '300px' }} />
+      <div className="blob blob-3" style={{ width: '200px', height: '200px' }} />
+
+      <div className="auth-card">
+        {/* Logo */}
+        <div className="auth-logo">
+          <div className="auth-logo-icon">ðŸŽµ</div>
+          <div className="auth-logo-name">MuseFlow</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px', fontStyle: 'italic' }}>
+            AI-crafted music for your creative journey
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="auth-tabs">
+          <button
+            id="tab-login"
+            className={`auth-tab ${mode === 'login' ? 'active' : ''}`}
+            onClick={() => switchMode('login')}
+            type="button"
+          >
+            Sign In
+          </button>
+          <button
+            id="tab-signup"
+            className={`auth-tab ${mode === 'signup' ? 'active' : ''}`}
+            onClick={() => switchMode('signup')}
+            type="button"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <div style={{ marginBottom: '16px' }}>
+          <div className="auth-title">
+            {mode === 'login' ? 'Welcome back ðŸ‘‹' : 'Join MuseFlow ðŸŽ¶'}
+          </div>
+          <div className="auth-sub">
+            {mode === 'login'
+              ? 'Sign in to access your library and saved tracks.'
+              : 'Create a free account to start generating music.'}
+          </div>
+        </div>
+
+        {/* Google button */}
+        <div style={{ marginBottom: '16px' }}>
+          <button
+            className="social-btn"
+            type="button"
+            id="google-btn"
+            onClick={async () => {
+              setLoading(true)
+              await new Promise(r => setTimeout(r, 1000))
+              login({ email: 'demo@gmail.com', name: 'Demo User', mode: 'google' })
+              setLoading(false)
+              navigate('/')
+            }}
+          >
+            <span style={{ fontSize: '1.1rem' }}>ðŸ”µ</span> Continue with Google
+          </button>
+        </div>
+
+        <div className="auth-divider"><span>or continue with email</span></div>
+
+        {/* Form */}
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          {mode === 'signup' && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="auth-name">Full Name</label>
+              <input
+                id="auth-name"
+                type="text"
+                placeholder="Jane Smith"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                onFocus={() => setFocused('name')}
+                onBlur={() => setFocused(null)}
+                style={getInputStyle('name')}
+                autoComplete="name"
+              />
+            </div>
+          )}
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="auth-email">Email</label>
+            <input
+              id="auth-email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              onFocus={() => setFocused('email')}
+              onBlur={() => setFocused(null)}
+              style={getInputStyle('email')}
+              autoComplete="email"
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="auth-password">Password</label>
+            <input
+              id="auth-password"
+              type="password"
+              placeholder={mode === 'login' ? 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' : 'Min 6 characters'}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              onFocus={() => setFocused('password')}
+              onBlur={() => setFocused(null)}
+              style={getInputStyle('password')}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            />
+          </div>
+
+          {mode === 'signup' && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="auth-confirm">Confirm Password</label>
+              <input
+                id="auth-confirm"
+                type="password"
+                placeholder="Re-enter password"
+                value={confirm}
+                onChange={e => setConfirm(e.target.value)}
+                onFocus={() => setFocused('confirm')}
+                onBlur={() => setFocused(null)}
+                style={getInputStyle('confirm')}
+                autoComplete="new-password"
+              />
+            </div>
+          )}
+
+          {mode === 'login' && (
+            <div style={{ textAlign: 'right', marginTop: '-8px' }}>
+              <button
+                type="button"
+                style={{
+                  background: 'none', border: 'none',
+                  color: '#7c5cbf', fontSize: '0.85rem',
+                  cursor: 'pointer', fontFamily: 'var(--font-body)', fontWeight: 500,
+                }}
+              >
+                Forgot password?
+              </button>
+            </div>
+          )}
+
+          {/* Error */}
+          {error && (
+            <div style={{
+              background: 'rgba(239,154,154,0.15)',
+              border: '1px solid rgba(239,154,154,0.5)',
+              borderRadius: '10px',
+              padding: '10px 14px',
+              fontSize: '0.875rem',
+              color: '#c62828',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}>
+              âš ï¸ {error}
+            </div>
+          )}
+
+          <button
+            id="auth-submit-btn"
+            type="submit"
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '13px', fontSize: '1rem', marginTop: '4px' }}
+            disabled={loading}
+          >
+            {loading
+              ? 'â³ Please waitâ€¦'
+              : mode === 'login'
+              ? 'ðŸ”“ Sign In'
+              : 'ðŸš€ Create Account'}
+          </button>
+        </form>
+
+        {/* Switch mode */}
+        <div className="auth-tab-switch" style={{ marginTop: '16px' }}>
+          {mode === 'login'
+            ? <> Don't have an account?{' '}<button onClick={() => switchMode('signup')}>Create one free</button></>
+            : <> Already have an account?{' '}<button onClick={() => switchMode('login')}>Sign in instead</button></>
+          }
+        </div>
+
+        <p style={{
+          textAlign: 'center', fontSize: '0.75rem',
+          color: 'var(--text-muted)', marginTop: '16px', lineHeight: 1.5,
+        }}>
+          By continuing, you agree to MuseFlow's{' '}
+          <span style={{ color: '#7c5cbf', cursor: 'pointer' }}>Terms of Service</span>{' '}
+          and{' '}
+          <span style={{ color: '#7c5cbf', cursor: 'pointer' }}>Privacy Policy</span>.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+
+============== src\pages\Home.jsx ==============
+import { Link } from 'react-router-dom'
+
+const features = [
+  {
+    icon: 'ðŸŽ¨',
+    bg: 'linear-gradient(135deg, #f3e5ff, #e8f5ff)',
+    title: 'Mood-Driven Composition',
+    desc: 'Tell MuseFlow how you feel â€” happy, cinematic, calm â€” and watch it craft the perfect musical atmosphere.',
+  },
+  {
+    icon: 'ðŸŽ¸',
+    bg: 'linear-gradient(135deg, #e8fff0, #e8f5ff)',
+    title: 'Genre Mastery',
+    desc: 'From Lo-Fi Study beats to epic Cinematic scores, MuseFlow spans 10+ genres with authentic arrangements.',
+  },
+  {
+    icon: 'âš¡',
+    bg: 'linear-gradient(135deg, #fff8e8, #ffe8f0)',
+    title: 'Instant Generation',
+    desc: 'No waiting. Your custom, royalty-free track is ready in seconds â€” unique every single time.',
+  },
+  {
+    icon: 'ðŸ“š',
+    bg: 'linear-gradient(135deg, #f0e8ff, #e8fff4)',
+    title: 'Personal Library',
+    desc: 'Save your favourite compositions to your private library and access them anytime, anywhere.',
+  },
+]
+
+const steps = [
+  { num: '1', title: 'Choose Your Vibe',     desc: 'Pick a mood, genre, tempo, and duration that matches your creative vision.' },
+  { num: '2', title: 'Hit Generate',         desc: 'MuseFlow\'s AI engine composes a unique track instantly, every time.' },
+  { num: '3', title: 'Play & Tweak',         desc: 'Preview your track with the built-in player and regenerate variations.' },
+  { num: '4', title: 'Save & Download',      desc: 'Love it? Download royalty-free or save to your personal library.' },
+]
+
+export default function Home() {
+  return (
+    <>
+      {/* â”€â”€ HERO â”€â”€ */}
+      <section className="hero">
+        <div className="hero-bg" />
+        <div className="blob blob-1" />
+        <div className="blob blob-2" />
+        <div className="blob blob-3" />
+
+        <div className="hero-content">
+          <div className="hero-badge">
+            ðŸ¤– Powered by Adaptive AI Â· Royalty-Free
+          </div>
+
+          <h1 className="hero-title">
+            Create Music That<br />
+            <span className="gradient-text">Moves the World</span>
+          </h1>
+
+          <p className="hero-subtitle">
+            MuseFlow generates original, royalty-free music for your videos, games,
+            podcasts, and projects â€” with just a few clicks. No music skills required.
+          </p>
+
+          <div className="hero-cta-group">
+            <Link to="/generate" className="btn btn-primary btn-lg" id="hero-start-btn">
+              ðŸŽµ Start Generating
+            </Link>
+            <Link to="/library" className="btn btn-secondary btn-lg">
+              ðŸ“š My Library
+            </Link>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="hero-stats">
+          {[
+            { num: '50K+',  label: 'Tracks Generated' },
+            { num: '10+',   label: 'Genres Available' },
+            { num: '100%',  label: 'Royalty Free' },
+          ].map(s => (
+            <div className="hero-stat" key={s.num}>
+              <div className="stat-number">{s.num}</div>
+              <div className="stat-label">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* â”€â”€ FEATURES â”€â”€ */}
+      <section className="features-section">
+        <div className="section-header">
+          <h2 className="section-title">Why Creators Choose MuseFlow</h2>
+          <p className="section-sub">Everything you need to score your next project</p>
+        </div>
+        <div className="features-grid">
+          {features.map((f, i) => (
+            <div className="feature-card" key={i}>
+              <div className="feature-icon" style={{ background: f.bg }}>
+                {f.icon}
+              </div>
+              <div className="feature-title">{f.title}</div>
+              <div className="feature-desc">{f.desc}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* â”€â”€ HOW IT WORKS â”€â”€ */}
+      <section className="how-section">
+        <div className="section-header">
+          <h2 className="section-title">How It Works</h2>
+          <p className="section-sub">From idea to soundtrack in 4 simple steps</p>
+        </div>
+        <div className="steps-grid">
+          {steps.map((s, i) => (
+            <div className="step-card" key={i}>
+              <div className="step-number">{s.num}</div>
+              <div className="step-title">{s.title}</div>
+              <div className="step-desc">{s.desc}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* â”€â”€ CTA â”€â”€ */}
+      <section className="cta-section">
+        <div className="cta-card">
+          <div className="blob blob-1" style={{ width: '200px', height: '200px', top: '-40px', left: '-40px', opacity: 0.3 }} />
+          <div className="blob blob-2" style={{ width: '180px', height: '180px', bottom: '-30px', right: '-30px', opacity: 0.3 }} />
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>ðŸŽ¶</div>
+            <h2 className="section-title">Ready to Compose?</h2>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '28px' }}>
+              Start creating your first AI-generated track â€” completely free.
+            </p>
+            <Link to="/generate" className="btn btn-primary btn-lg" id="cta-generate-btn">
+              âœ¨ Generate My First Track
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
+  )
+}
+
+
+============== src\pages\Generator.jsx ==============
+import MusicGeneratorForm from '../components/MusicGeneratorForm'
+
+export default function Generator() {
+  return (
+    <div style={{ background: 'var(--bg-soft)', minHeight: '100%' }}>
+      <div className="page-hero" style={{ background: 'var(--gradient-hero)' }}>
+        <div className="blob blob-1" style={{ width: '200px', height: '200px', opacity: 0.35 }} />
+        <div className="blob blob-2" style={{ width: '180px', height: '180px', opacity: 0.35 }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <h1 className="page-hero-title">ðŸŽµ Music Generator</h1>
+          <p className="page-hero-sub">
+            AI-powered composition engine â€” unique tracks, every time.
+          </p>
+        </div>
+      </div>
+      <MusicGeneratorForm />
+    </div>
+  )
+}
+
+
+============== src\pages\Library.jsx ==============
+import { useState } from 'react'
+import { useLibrary } from '../context/LibraryContext'
+import AudioPlayer from '../components/AudioPlayer'
+import { Link } from 'react-router-dom'
+
+const FILTER_OPTIONS = ['All', 'Happy', 'Sad', 'Energetic', 'Calm', 'Cinematic', 'Romantic', 'Focused', 'Dreamy']
+
+export default function Library() {
+  const { tracks, removeTrack, clearLibrary } = useLibrary()
+  const [filter, setFilter]   = useState('All')
+  const [search, setSearch]   = useState('')
+  const [playing, setPlaying] = useState(null)
+
+  const filtered = tracks.filter(t => {
+    const matchFilter = filter === 'All' || t.mood.toLowerCase().includes(filter.toLowerCase())
+    const matchSearch = t.name.toLowerCase().includes(search.toLowerCase()) ||
+                        t.genre.toLowerCase().includes(search.toLowerCase()) ||
+                        t.mood.toLowerCase().includes(search.toLowerCase())
+    return matchFilter && matchSearch
+  })
+
+  return (
+    <div style={{ background: 'var(--bg-soft)', minHeight: '100%' }}>
+      {/* Hero */}
+      <div className="page-hero">
+        <div className="blob blob-1" style={{ width: '200px', height: '200px', opacity: 0.35 }} />
+        <div className="blob blob-2" style={{ width: '180px', height: '180px', opacity: 0.35 }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <h1 className="page-hero-title">ðŸ“š My Library</h1>
+          <p className="page-hero-sub">Your saved compositions, always ready to play.</p>
+        </div>
+      </div>
+
+      <div className="library-page">
+        {/* Header controls */}
+        <div className="library-header">
+          <div>
+            <div className="library-title">
+              Saved Tracks
+              <span style={{
+                marginLeft: '12px',
+                fontSize: '1rem',
+                fontWeight: 600,
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-body)',
+              }}>
+                ({tracks.length})
+              </span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {/* Search */}
+            <input
+              className="form-input"
+              type="text"
+              placeholder="ðŸ”  Search tracksâ€¦"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              style={{ width: '200px', padding: '9px 14px' }}
+            />
+            {tracks.length > 0 && (
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => { if (window.confirm('Clear all saved tracks?')) clearLibrary() }}
+              >
+                ðŸ—‘ Clear All
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Filter chips */}
+        {tracks.length > 0 && (
+          <div className="chip-group" style={{ marginBottom: '28px' }}>
+            {FILTER_OPTIONS.map(f => (
+              <button
+                key={f}
+                className={`chip ${filter === f ? 'selected' : ''}`}
+                onClick={() => setFilter(f)}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Empty state */}
+        {tracks.length === 0 && (
+          <div className="empty-state" style={{ padding: '100px 20px' }}>
+            <div className="empty-icon">ðŸŽµ</div>
+            <div className="empty-title">Your library is empty</div>
+            <div className="empty-sub">
+              Generate a track and tap <strong>ðŸ¤</strong> to save it here.
+            </div>
+            <Link to="/generate" className="btn btn-primary" style={{ marginTop: '16px' }}>
+              âœ¨ Generate Music
+            </Link>
+          </div>
+        )}
+
+        {/* No filter results */}
+        {tracks.length > 0 && filtered.length === 0 && (
+          <div className="empty-state" style={{ padding: '60px 20px' }}>
+            <div className="empty-icon">ðŸ”</div>
+            <div className="empty-title">No tracks match</div>
+            <div className="empty-sub">Try a different search or filter.</div>
+          </div>
+        )}
+
+        {/* Track grid */}
+        {filtered.length > 0 && (
+          <div className="library-grid">
+            {filtered.map((track, idx) => (
+              <div
+                key={track.id}
+                className="track-card"
+                style={{ animationDelay: `${idx * 0.05}s` }}
+              >
+                {/* Track header info */}
+                <div className="track-card-header">
+                  <div className="track-art" style={{ background: track.gradient }}>
+                    {track.emoji}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      className="track-card-title"
+                      style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    >
+                      {track.name}
+                    </div>
+                    <div className="track-card-meta">
+                      <span className="tag tag-purple">{track.mood}</span>
+                      <span className="tag tag-blue">{track.genre}</span>
+                      <span className="tag tag-green">{track.tempo}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mini info row */}
+                <div style={{ display: 'flex', gap: '16px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <span>â± {track.duration}</span>
+                  <span>ðŸ“… {track.createdAt}</span>
+                </div>
+
+                {/* Audio player */}
+                <AudioPlayer
+                  track={track}
+                  isSaved={true}
+                  onSave={() => removeTrack(track.id)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+
+
